@@ -11,5 +11,6 @@ export default defineConfig({
 	target: 'es2020',
 	platform: 'node',
 	// exports: true,
-	unbundle: true
+	unbundle: true,
+	fixedExtension: false
 })

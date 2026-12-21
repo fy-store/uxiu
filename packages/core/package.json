@@ -3,12 +3,12 @@
 	"type": "module",
 	"version": "0.23.0-beta.1",
 	"description": "为 web 后端应用提供基础模块的工具包",
-	"types": "./dist/index.d.mts",
+	"types": "./dist/index.d.ts",
 	"exports": {
-		".": "./dist/index.mjs",
-		"./dependence": "./dist/dependence.mjs",
-		"./node": "./dist/node.mjs",
-		"./utils": "./dist/utils.mjs",
+		".": "./dist/index.js",
+		"./dependence": "./dist/dependence.js",
+		"./node": "./dist/node.js",
+		"./utils": "./dist/utils.js",
 		"./package.json": "./package.json"
 	},
 	"sideEffects": false,
