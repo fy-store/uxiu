@@ -39,8 +39,8 @@ const application = await createApp({
 	port: number
 	env: 'production' | 'development'
 	koaOptions: CreateAppKoaOptions
-	app: Koa
-	server: http.Server
+	app: Koa | null
+	server: http.Server | null
 	logger?: Logger
 }
 ```
@@ -60,6 +60,13 @@ const application = await createApp({
 
 所有生命周期都可以返回 Promise。
 
+各阶段上下文字段的可用性：
+
+- `beforeInit`：`app`、`server` 均为 `null`
+- `inited`：`app` 已创建，`server` 为 `null`
+- `beforeMount`：`app`、`server` 均已创建
+- `mounted`：`app`、`server` 在类型上声明为可空，访问前请按需判空
+
 ```ts
 await createApp({
 	beforeInit(ctx) {},
@@ -75,12 +82,14 @@ await createApp({
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| `port` | `3323` | 监听端口，传 `0` 可让系统选择端口 |
+| `port` | `CREATE_APP_DEFAULT_PORT`（`3323`） | 监听端口，传 `0` 可让系统选择端口 |
 | `env` | `production` | 仅支持 `production` / `development` |
 | `koaOptions` | `{}` | Koa 的 keys、proxy、subdomain 等配置 |
 | `loggerOptions` | 未启用 | 日志配置 |
 | `mountPortErrorTip` | `true` | 端口占用时是否输出提示 |
 | `onMountError` | 未设置 | 监听失败回调 |
+
+`CREATE_APP_DEFAULT_PORT` 常量从 `uxiu/node` 导出，默认值为 `3323`，可用于自定义配置中的端口默认值。
 
 ## 请求上下文和事件
 
@@ -101,6 +110,8 @@ app.use(async (ctx, next) => {
 - `success` / `hook:success`
 - `error` / `hook:error`
 - `end` / `hook:end`
+
+`success` 和 `error` 使用 `emit` 非阻塞触发，回调抛出的错误会立即抛出；`hook:*` 事件以及 `end` 使用 `emitTryAsync` 触发，按注册顺序等待执行，并收集回调错误（输出警告，不中断请求流程）。
 
 `loggerOptions.fixedCategories` 可以分别开启或关闭 `access`、`business`、`businessError`、`systemError` 和 `debug`。开启分类只代表分类可以使用，不代表 createApp 会主动写入。
 

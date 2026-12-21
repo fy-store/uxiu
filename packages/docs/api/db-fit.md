@@ -29,7 +29,7 @@ class UserRepository extends DbFit<{
 
 | 属性 | 说明 |
 | --- | --- |
-| `bus` | `event-imt` 事件总线 |
+| `bus` | `event-imt` 事件总线，类型为 `Bus<InterfaceToType<DbFitEvents<this> & E>>` |
 | `queryCount` | 已调用查询次数 |
 | `isDestroyed` | 是否已销毁或提交 |
 | `borrow` | 当前借用的 DbFit 实例 |
@@ -73,7 +73,27 @@ repository.bus.on('destroy', (_self, context) => {
 | `afterQuery` / `hook:afterQuery` | 查询成功之后 |
 | `destroy` / `hook:destroy` | 出错、`destroy()` 或 `submit()` |
 
-`hook:*` 使用等待式触发；无 `hook:` 的事件不阻塞查询流程。
+`hook:*` 使用 `emitTryAsync` 等待式触发，按注册顺序执行并收集回调错误（输出警告，不中断查询流程）；无 `hook:` 的事件使用 `emit` 非阻塞触发，回调抛出的错误会立即抛出。
+
+可以通过第二个泛型参数 `E` 扩展自定义事件，`bus` 会同时包含生命周期事件和自定义事件类型：
+
+```ts
+type AdminEvents = {
+	say?(self: Admin, message: string): void
+}
+
+class Admin extends DbFit<
+	{ query: (sql: string, params: Record<string, unknown>) => Promise<unknown> },
+	AdminEvents
+> {}
+
+const admin = new Admin({ query: async () => null })
+
+admin.bus.on('say', (_self, message) => {
+	console.log(message)
+})
+admin.bus.emit('say', admin, 'hello')
+```
 
 ## `destroy` 与 `submit`
 

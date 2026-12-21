@@ -24,7 +24,15 @@ await sessions.patch(id, { name: 'root' })
 await sessions.delete(id)
 ```
 
-存入数据时会通过 JSON 序列化克隆，因此数据必须可 JSON 序列化。读取结果是深层只读代理。
+存入数据时默认通过 `JSON.parse(JSON.stringify(data))` 克隆，因此数据必须可 JSON 序列化。可以通过 `sessionclone` 配置自定义克隆方法；。
+
+```ts
+const sessions = new SessionStore().create<Session>({
+	sessionclone: (data) => structuredClone(data)
+})
+```
+
+`sessionclone` 会用于 `load`、`set()`、`create()`、`customCreate()` 和 `patch()` 的数据传递。
 
 ## 方法
 
@@ -49,7 +57,7 @@ await sessions.delete(id)
 | `customCreate(id, value)` | 使用自定义 ID 创建 |
 | `patch(id, value)` | 浅合并补丁 |
 | `del(id)` / `delete(id)` | 删除并返回旧值 |
-| `each(callback)` | 遍历会话 |
+| `each(callback)` | 遍历会话，回调支持返回 `Promise`，并透传底层 `each` 的返回值 |
 | `all()` | 返回 `[id, value][]` |
 | `keys()` | 返回全部 ID |
 | `values()` | 返回全部值 |
@@ -66,7 +74,7 @@ interface SessionStoreStore<T> {
 	get(id: string): Promise<T>
 	set(id: string, value: T): Promise<T>
 	del(id: string): Promise<T>
-	each(fn: (id: string, value: T) => void): Promise<void>
+	each(fn: (id: string, value: T) => Promise<any> | any): Promise<void | any>
 	length(): Promise<number>
 }
 ```
@@ -76,7 +84,8 @@ const sessions = new SessionStore().create<Session>({
 	store: redisStore,
 	load: [
 		['initial-session', { userId: 1, name: 'admin' }]
-	]
+	],
+	sessionclone: (data) => structuredClone(data)
 })
 ```
 

@@ -109,6 +109,7 @@ uxiu 按运行环境分为三个模块。下表列出当前所有公开的运行
 | API | 说明 | 可选依赖 |
 | --- | --- | --- |
 | `createApp(config?)` | 创建并监听 Koa 应用 | `koa`，启用日志时还需 `pino` |
+| `CREATE_APP_DEFAULT_PORT` | createApp 默认端口常量（`3323`） | - |
 | `createLogger(options)` | 创建 pino 结构化日志实例 | `pino` |
 | `createRequestInspector()` | 创建请求规则检查器 | `path-to-regexp` |
 | `new SessionStore()` | 创建会话存储工厂 | - |
