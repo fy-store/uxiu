@@ -14,7 +14,7 @@ export class SessionStore {
 			throw new Error('options must be an object')
 		}
 
-		const { store = this.createMemoryStoreOptions(), load = [] } = options
+		const { store = this.createMemoryStoreOptions(), load = [], sessionclone = this.sessionclone } = options
 
 		if (!isObject(load)) {
 			throw new Error('options.store must be an object')
@@ -28,7 +28,7 @@ export class SessionStore {
 			if (!isObject(value)) {
 				throw new Error(`load[${i}].value must be a object`)
 			}
-			store.set(id, this.sessionclone(value))
+			store.set(id, sessionclone(value))
 		})
 
 		const sessionStore = {
@@ -73,7 +73,7 @@ export class SessionStore {
 					throw new Error(`value -> '${String(value)}' must be a object`)
 				}
 
-				const data = self.sessionclone(value)
+				const data = sessionclone(value as any)
 				return readonly((await store.set(id, data)) as T1)
 			},
 
@@ -87,7 +87,7 @@ export class SessionStore {
 					throw new Error(`value -> '${String(value)}' must be a object`)
 				}
 				const id = self.createSessionId()
-				await store.add(id, self.sessionclone(value))
+				await store.add(id, sessionclone(value as any))
 				return id
 			},
 
@@ -104,7 +104,7 @@ export class SessionStore {
 				if (!isObject(value)) {
 					throw new Error(`value -> '${String(value)}' must be a object`)
 				}
-				await store.add(id, self.sessionclone(value))
+				await store.add(id, sessionclone(value as any))
 				return id
 			},
 
@@ -119,7 +119,7 @@ export class SessionStore {
 				if (!data) {
 					throw new Error(`id -> '${String(id)}' is not exist`)
 				}
-				const newData = { ...data, ...self.sessionclone(value) }
+				const newData = { ...data, ...sessionclone(value as any) }
 				return (await sessionStore.set(id, newData)) as T1
 			},
 
@@ -151,9 +151,11 @@ export class SessionStore {
 			 * - id 会话id
 			 * - value 只读的会话数据
 			 */
-			async each<T1 extends object = T>(fn: (id: string, value: ReadonlyDeep<T1>) => void): Promise<void> {
+			async each<T1 extends object = T, R = any>(
+				fn: (id: string, value: ReadonlyDeep<T1>) => Promise<any> | any
+			): Promise<R> {
 				return await store.each((id: string, value) => {
-					fn(id, readonly(value as T1))
+					return fn(id, readonly(value as T1))
 				})
 			},
 
