@@ -169,7 +169,7 @@ describe('new DbFit()', () => {
 		class Admin extends DbFit<{
 			query: (sql: string, p: Record<string, any>) => Promise<any>
 		}> {
-			constructor(borrow?: DbFit) {
+			constructor(borrow?: DbFit<any, any>) {
 				super({
 					query(sql, p) {
 						return Promise.resolve({ name: 'admin' })
@@ -186,7 +186,7 @@ describe('new DbFit()', () => {
 		class User extends DbFit<{
 			query: (sql: string, p: Record<string, any>) => Promise<any>
 		}> {
-			constructor(borrow?: DbFit) {
+			constructor(borrow?: DbFit<any, any>) {
 				super({
 					query(sql, p) {
 						return Promise.resolve({ name: 'user' })

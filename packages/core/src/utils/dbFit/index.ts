@@ -7,7 +7,7 @@ export type * from './types.js'
  * - 支持 `using` 语法糖, 将在 `using` 块结束时自动调用 `destroy()` 方法(如果实例提前销毁则不会调用 `destroy()` 方法(避免重复销毁))
  */
 export class DbFit<O extends DbFitOptions = DbFitOptions, E extends Record<string, (...args: any[]) => any> = {}> {
-	private _bus: Bus<InterfaceToType<DbFitEvents<this>>>
+	private _bus: Bus<InterfaceToType<DbFitEvents<this> & E>>
 	private _query: O['query']
 	private _queryCount = 0
 	private _isDestroyed = false
@@ -21,7 +21,7 @@ export class DbFit<O extends DbFitOptions = DbFitOptions, E extends Record<strin
 
 	/** event Bus */
 	get bus(): Bus<InterfaceToType<DbFitEvents<this> & E>> {
-		return this._bus as Bus<InterfaceToType<DbFitEvents<this> & E>>
+		return this._bus
 	}
 
 	/** query 调用次数, 初始化为 0 */
@@ -41,7 +41,7 @@ export class DbFit<O extends DbFitOptions = DbFitOptions, E extends Record<strin
 	}
 
 	/** 借用的实例 */
-	get borrow(): DbFit | undefined {
+	get borrow(): DbFit<any, any> | undefined {
 		return this._borrow
 	}
 
@@ -64,10 +64,10 @@ export class DbFit<O extends DbFitOptions = DbFitOptions, E extends Record<strin
 			}
 			this._borrow = options.borrow
 			this._query = options.borrow.query.bind(options.borrow)
-			this._bus = options.borrow.bus
+			this._bus = options.borrow.bus as unknown as Bus<InterfaceToType<DbFitEvents<this> & E>>
 		} else {
 			this._query = options.query
-			this._bus = new Bus()
+			this._bus = new Bus() as unknown as Bus<InterfaceToType<DbFitEvents<this> & E>>
 		}
 	}
 
@@ -84,43 +84,44 @@ export class DbFit<O extends DbFitOptions = DbFitOptions, E extends Record<strin
 		}
 
 		this._queryCount++
+		const bus = this._bus as unknown as Bus<InterfaceToType<DbFitEvents<this>>>
 		if (this._queryCount === 1) {
-			if (this._bus.has('hook:firstQuery')) {
-				await this._bus.emitWait('hook:firstQuery', this, ...args)
+			if (bus.has('hook:firstQuery')) {
+				await bus.emitTryAsync('hook:firstQuery', this, ...args)
 			}
-			if (this._bus.has('firstQuery')) {
-				this._bus.emit('firstQuery', this, ...args)
+			if (bus.has('firstQuery')) {
+				bus.emit('firstQuery', this, ...args)
 			}
 		}
 
-		if (this._bus.has('hook:beforeQuery')) {
-			await this._bus.emitWait('hook:beforeQuery', this, ...args)
+		if (bus.has('hook:beforeQuery')) {
+			await bus.emitTryAsync('hook:beforeQuery', this, ...args)
 		}
 
-		if (this._bus.has('beforeQuery')) {
-			this._bus.emit('beforeQuery', this, ...args)
+		if (bus.has('beforeQuery')) {
+			bus.emit('beforeQuery', this, ...args)
 		}
 
 		try {
 			const result = await this._query(...args)
-			if (this._bus.has('hook:afterQuery')) {
-				await this._bus.emitWait('hook:afterQuery', this, ...args)
+			if (bus.has('hook:afterQuery')) {
+				await bus.emitTryAsync('hook:afterQuery', this, ...args)
 			}
-			if (this._bus.has('afterQuery')) {
-				this._bus.emit('afterQuery', this, ...args)
+			if (bus.has('afterQuery')) {
+				bus.emit('afterQuery', this, ...args)
 			}
 			return result
 		} catch (error) {
 			// sql 执行失败, 触发销毁事件, 设计原则: 销毁函数旨在清理副作用
-			if (this._bus.has('hook:destroy')) {
-				await this._bus.emitWait('hook:destroy', this, {
+			if (bus.has('hook:destroy')) {
+				await bus.emitTryAsync('hook:destroy', this, {
 					emitType: 'error',
 					args,
 					error
 				})
 			}
-			if (this._bus.has('destroy')) {
-				this._bus.emit('destroy', this, {
+			if (bus.has('destroy')) {
+				bus.emit('destroy', this, {
 					emitType: 'error',
 					args,
 					error
@@ -145,17 +146,18 @@ export class DbFit<O extends DbFitOptions = DbFitOptions, E extends Record<strin
 			return this._isDestroyed
 		}
 		this._isDestroyed = true
+		const bus = this._bus as unknown as Bus<InterfaceToType<DbFitEvents<this>>>
 
 		if (emitEvent) {
-			if (this._bus.has('hook:destroy')) {
-				await this._bus.emitWait('hook:destroy', this, {
+			if (bus.has('hook:destroy')) {
+				await bus.emitTryAsync('hook:destroy', this, {
 					emitType: 'callDestroy',
 					args
 				})
 			}
 
-			if (this._bus.has('destroy')) {
-				this._bus.emit('destroy', this, {
+			if (bus.has('destroy')) {
+				bus.emit('destroy', this, {
 					emitType: 'callDestroy',
 					args
 				})
@@ -179,16 +181,17 @@ export class DbFit<O extends DbFitOptions = DbFitOptions, E extends Record<strin
 		}
 
 		this._isDestroyed = true
+		const bus = this._bus as unknown as Bus<InterfaceToType<DbFitEvents<this>>>
 
-		if (this._bus.has('hook:destroy')) {
-			await this._bus.emitWait('hook:destroy', this, {
+		if (bus.has('hook:destroy')) {
+			await bus.emitTryAsync('hook:destroy', this, {
 				emitType: 'callSubmit',
 				args
 			})
 		}
 
-		if (this._bus.has('destroy')) {
-			this._bus.emit('destroy', this, {
+		if (bus.has('destroy')) {
+			bus.emit('destroy', this, {
 				emitType: 'callSubmit',
 				args
 			})

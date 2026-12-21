@@ -1,10 +1,15 @@
-import type { CreateAppMountedCtx, CreateAppConfig } from './types.js'
+import type { CreateAppMountedCtx, CreateAppConfig, CreateAppInitedCtx, CreateAppBeforeMountCtx } from './types.js'
 import type { Context } from 'koa'
 import http from 'http'
 import { Bus } from 'event-imt'
 import { readonly } from '../../utils/index.js'
 import { loadPeerDependency } from '../peerDependency/index.js'
 export * from './types.js'
+
+/**
+ * 默认端口
+ */
+export const CREATE_APP_DEFAULT_PORT = 3323
 
 /**
  * 创建一个 koa 实例
@@ -18,9 +23,9 @@ export async function createApp(config: CreateAppConfig = {}): Promise<CreateApp
 	const { keys, maxIpsCount, proxy, proxyIpHeader, subdomainOffset, env = opEnv } = config.koaOptions ?? {}
 	const ctx: CreateAppMountedCtx = {
 		env: opEnv,
-		port: config.port ?? 3323,
-		app: null as any,
-		server: null as any,
+		port: config.port ?? CREATE_APP_DEFAULT_PORT,
+		app: null,
+		server: null,
 		koaOptions: { keys, maxIpsCount, proxy, proxyIpHeader, subdomainOffset, env },
 		loggerOptions: config.loggerOptions,
 		useRouterErrorDefaultAction: config.useRouterErrorDefaultAction ?? true,
@@ -47,10 +52,10 @@ export async function createApp(config: CreateAppConfig = {}): Promise<CreateApp
 		try {
 			await next()
 			if (koaCtx.bus.has('success')) {
-				await koaCtx.bus.emitLineUp('success', koaCtx)
+				koaCtx.bus.emit('success', koaCtx)
 			}
 			if (koaCtx.bus.has('hook:success')) {
-				await koaCtx.bus.emitLineUp('hook:success', koaCtx)
+				await koaCtx.bus.emitTryAsync('hook:success', koaCtx)
 			}
 		} catch (error) {
 			if (ctx.useRouterErrorDefaultAction) {
@@ -60,26 +65,26 @@ export async function createApp(config: CreateAppConfig = {}): Promise<CreateApp
 				koaCtx.bus.emit('error', error, koaCtx)
 			}
 			if (koaCtx.bus.has('hook:error')) {
-				koaCtx.bus.emitLineUp('hook:error', error, koaCtx)
+				koaCtx.bus.emitTryAsync('hook:error', error, koaCtx)
 			}
 		} finally {
 			if (koaCtx.bus.has('end')) {
-				await koaCtx.bus.emitLineUp('end', koaCtx)
+				await koaCtx.bus.emitTryAsync('end', koaCtx)
 			}
 			if (koaCtx.bus.has('hook:end')) {
-				await koaCtx.bus.emitLineUp('hook:end', koaCtx)
+				await koaCtx.bus.emitTryAsync('hook:end', koaCtx)
 			}
 		}
 	})
 	ctx.app = app
 	if (config.inited) {
-		await config.inited(readonlyCtx)
+		await config.inited(readonlyCtx as CreateAppInitedCtx)
 	}
 
 	const server = http.createServer(app.callback())
 	ctx.server = server
 	if (config.beforeMount) {
-		await config.beforeMount(readonlyCtx)
+		await config.beforeMount(readonlyCtx as CreateAppBeforeMountCtx)
 	}
 
 	return new Promise<CreateAppMountedCtx>((resolve, reject) => {

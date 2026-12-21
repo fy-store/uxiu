@@ -84,9 +84,9 @@ export type CreateAppBeforeMountCtx = {
 
 export type CreateAppMountedCtx = {
 	/** koa 实例 */
-	app: Koa<Koa.DefaultState, Koa.DefaultContext>
+	app: Koa<Koa.DefaultState, Koa.DefaultContext> | null
 	/** http 服务 */
-	server: http.Server
+	server: http.Server | null
 	/**
 	 * 已初始化的结构化日志实例；未配置 loggerOptions 时为 undefined。
 	 *

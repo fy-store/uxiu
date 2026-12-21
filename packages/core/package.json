@@ -15,9 +15,6 @@
 	"files": [
 		"dist"
 	],
-	"engines": {
-		"node": ">=22.18.0"
-	},
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/fy-store/uxiu.git",
@@ -64,6 +61,6 @@
 	},
 	"dependencies": {
 		"@oxc-project/runtime": "^0.135.0",
-		"event-imt": "^0.2.7"
+		"event-imt": "^1.0.0-alpha.1"
 	}
 }

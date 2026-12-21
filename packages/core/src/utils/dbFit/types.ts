@@ -9,11 +9,11 @@ export interface DBFitDestroyCtx {
 	error?: any
 }
 
-export interface DbFitEvents<T extends DbFit = DbFit> {
+export interface DbFitEvents<T extends DbFit<any, any> = DbFit> {
 	/** 首次执行 query */
-	firstQuery?: (self: T, ...args: []) => void
+	firstQuery?: (self: T, ...args: any[]) => void
 	/** 首次执行 query */
-	'hook:firstQuery'?: (self: T, ...args: []) => void
+	'hook:firstQuery'?: (self: T, ...args: any[]) => void
 	/** query 执行前 */
 	beforeQuery?: (self: T, ...args: any[]) => void
 	/** query 执行前 */
